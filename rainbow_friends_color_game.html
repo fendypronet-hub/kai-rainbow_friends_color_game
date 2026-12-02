@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rainbow Friends - Color Learning Game</title>
+    <!-- Load Tailwind CSS for responsive layout utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Fredoka Rounded Font - Friendly and easy on toddler eyes -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Base Setup & Touch Protections for Toddlers */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            background: linear-gradient(180deg, #dff6ff 0%, #eef9ff 58%, #d8f8b7 58%, #b9ef8c 100%);
+            touch-action: manipulation;
+        }
+
+        /* Squishy 3D Button Styling */
+        .squishy-btn {
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+            cursor: pointer;
+        }
+        .squishy-btn:active {
+            transform: scale(0.88) translateY(5px) !important;
+        }
+
+        /* Custom Playful Animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes cloudDrift {
+            0% { transform: translateX(-120px); }
+            100% { transform: translateX(calc(100vw + 120px)); }
+        }
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        @keyframes happyJump {
+            0% { transform: scale(1) translateY(0); }
+            30% { transform: scale(1.15, 0.88) translateY(6px); }
+            60% { transform: scale(0.92, 1.12) translateY(-22px); }
+            85% { transform: scale(1.04, 0.96) translateY(0); }
+            100% { transform: scale(1) translateY(0); }
+        }
+        @keyframes gentleWobble {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-10deg) scale(0.96); }
+            40% { transform: rotate(10deg) scale(0.96); }
+            60% { transform: rotate(-6deg); }
+            80% { transform: rotate(6deg); }
+        }
+        @keyframes targetHint {
+            0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+            25% { transform: scale(1.12) rotate(-5deg); filter: brightness(1.12); }
+            50% { transform: scale(1.15) rotate(5deg); filter: brightness(1.15); }
+            75% { transform: scale(1.12) rotate(-3deg); filter: brightness(1.12); }
+        }
+        @keyframes balloonBob {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-14px) rotate(2deg); }
+        }
+        @keyframes popBurst {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.45); opacity: 0.8; }
+            100% { transform: scale(0.1); opacity: 0; }
+        }
+        @keyframes starEarned {
+            0% { transform: scale(0) rotate(-90deg); }
+            65% { transform: scale(1.35) rotate(15deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        @keyframes sunSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .anim-float { animation: floatSlow 3.5s ease-in-out infinite; }
+        .anim-pulse { animation: gentlePulse 2s ease-in-out infinite; }
+        .anim-jump { animation: happyJump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .anim-wobble { animation: gentleWobble 0.55s ease-in-out; }
+        .anim-hint { animation: targetHint 0.9s ease-in-out 2; }
+        .anim-balloon { animation: balloonBob 3.2s ease-in-out infinite; }
+        .anim-pop { animation: popBurst 0.28s ease-out forwards; pointer-events: none; }
+        .anim-star { animation: starEarned 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        /* Paint Blob Styling */
+        .color-blob {
+            border-radius: 44% 56% 48% 52% / 52% 44% 56% 48%;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.18), inset 0 6px 10px rgba(255,255,255,0.55);
+            border: 4px solid #ffffff;
+        }
+        .color-blob.selected {
+            transform: scale(1.14) translateY(-4px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.22), 0 0 0 6px #ffffff, inset 0 6px 12px rgba(255,255,255,0.65);
+        }
+
+        /* Active Mode Tab */
+        .mode-tab {
+            background: rgba(255, 255, 255, 0.78);
+            border: 4px solid #ffffff;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .mode-tab.active {
+            background: #ffffff;
+            transform: translateY(-3px) scale(1.06);
+            box-shadow: 0 8px 0 #fbbf24, 0 12px 20px rgba(0,0,0,0.12);
+            border-color: #fde047;
+        }
+
+        /* Balloon Styling */
+        .balloon-card {
+            position: relative;
+            border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%;
+            box-shadow: inset -12px -14px 24px rgba(0,0,0,0.18), inset 14px 14px 24px rgba(255,255,255,0.55), 0 12px 22px rgba(0,0,0,0.14);
+            border: 5px solid rgba(255,255,255,0.85);
+        }
+        .balloon-knot {
+            width: 20px;
+            height: 14px;
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            margin-top: -3px;
+        }
+
+        /* Bubble Styling */
+        .floating-bubble {
+            position: absolute;
+            border-radius: 50%;
+            box-shadow: inset -8px -8px 18px rgba(0,0,0,0.15), inset 12px 12px 20px rgba(255,255,255,0.78), 0 6px 16px rgba(0,0,0,0.1);
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            will-change: transform;
+        }
+        .floating-bubble::after {
+            content: '';
+            position: absolute;
+            top: 16%;
+            left: 20%;
+            width: 24%;
+            height: 14%;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            transform: rotate(-32deg);
+        }
+
+        /* Particle Effects Overlay Canvas */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="relative select-none overflow-hidden">
+
+    <!-- Background Decorative Sky & Meadow Scenery -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <!-- Smiling Sun -->
+        <div class="absolute top-4 right-6 sm:top-8 sm:right-12 w-20 h-20 sm:w-28 sm:h-28 opacity-90">
+            <svg viewBox="0 0 120 120" class="w-full h-full">
+                <g style="transform-origin: 60px 60px; animation: sunSpin 35s linear infinite;">
+                    <circle cx="60" cy="60" r="48" fill="#fde047" opacity="0.35"/>
+                    <path d="M60 4 L66 18 L54 18 Z M60 116 L66 102 L54 102 Z M4 60 L18 66 L18 54 Z M116 60 L102 66 L102 54 Z M20 20 L32 26 L26 32 Z M100 100 L88 94 L94 88 Z M100 20 L88 26 L94 32 Z M20 100 L32 94 L26 88 Z" fill="#facc15"/>
+                </g>
+                <circle cx="60" cy="60" r="34" fill="#fde047" stroke="#fef08a" stroke-width="4"/>
+                <circle cx="50" cy="55" r="3.5" fill="#854d0e"/>
+                <circle cx="70" cy="55" r="3.5" fill="#854d0e"/>
+                <path d="M50 66 Q60 75 70 66" stroke="#854d0e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <!-- Soft Drifting Clouds -->
+        <svg class="absolute top-10 w-36 text-white opacity-85" style="animation: cloudDrift 42s linear infinite;" viewBox="0 0 120 60">
+            <path fill="currentColor" d="M25,50 L95,50 C106,50 115,41 115,30 C115,20 107,12 97,11 C92,4 83,0 73,0 C59,0 47,9 43,22 C40,20 36,19 32,19 C19,19 10,29 10,41 C10,46 16,50 25,50 Z"/>
+        </svg>
+        <svg class="absolute top-28 w-28 text-white opacity-70" style="animation: cloudDrift 58s linear infinite; animation-delay: -24s;" viewBox="0 0 120 60">
+            <path fill="currentColor" d="M25,50 L95,50 C106,50 115,41 115,30 C115,20 107,12 97,11 C92,4 83,0 73,0 C59,0 47,9 43,22 C40,20 36,19 32,19 C19,19 10,29 10,41 C10,46 16,50 25,50 Z"/>
+        </svg>
+
+        <!-- Rolling Meadow Hills -->
+        <svg class="absolute bottom-0 left-0 w-full h-36 sm:h-48" preserveAspectRatio="none" viewBox="0 0 1440 320">
+            <path fill="#a3e635" opacity="0.45" d="M0,160L80,149.3C160,139,320,117,480,128C640,139,800,181,960,186.7C1120,192,1280,160,1360,144L1440,128L1440,320L1360,320C1280,320,1120,320,960,320C800,320,640,320,480,320C320,320,160,320,80,320L0,320Z"></path>
+            <path fill="#84cc16" opacity="0.35" d="M0,224L120,208C240,192,480,160,720,170.7C960,181,1200,235,1320,261.3L1440,288L1440,320L1320,320C1200,320,960,320,720,320C480,320,240,320,120,320L0,320Z"></path>
+        </svg>
+    </div>
+
+    <!-- Particle & Confetti Canvas -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- SPLASH SCREEN (Unlocks AudioContext & SpeechSynthesis cleanly on all devices) -->
+    <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-sky-200 via-sky-100 to-lime-200">
+        <!-- Friendly Rainbow Bear Mascot -->
+        <div class="w-44 h-44 sm:w-56 sm:h-56 anim-float mb-4 drop-shadow-xl">
+            <svg viewBox="0 0 220 220" class="w-full h-full">
+                <!-- Rainbow Arch Behind Bear -->
+                <path d="M25 145 A85 85 0 0 1 195 145" fill="none" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/>
+                <path d="M37 145 A73 73 0 0 1 183 145" fill="none" stroke="#facc15" stroke-width="12" stroke-linecap="round"/>
+                <path d="M49 145 A61 61 0 0 1 171 145" fill="none" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>
+                <!-- Cute Teddy Bear -->
+                <circle cx="68" cy="78" r="22" fill="#d97706"/>
+                <circle cx="68" cy="78" r="12" fill="#fde68a"/>
+                <circle cx="152" cy="78" r="22" fill="#d97706"/>
+                <circle cx="152" cy="78" r="12" fill="#fde68a"/>
+                <!-- Head -->
+                <circle cx="110" cy="112" r="52" fill="#f59e0b"/>
+                <!-- Snout -->
+                <ellipse cx="110" cy="124" rx="22" ry="17" fill="#fef3c7"/>
+                <ellipse cx="110" cy="117" rx="9" ry="6.5" fill="#78350f"/>
+                <!-- Happy Smile -->
+                <path d="M98 127 Q110 138 122 127" stroke="#78350f" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <!-- Eyes -->
+                <circle cx="90" cy="102" r="6.5" fill="#451a03"/>
+                <circle cx="88" cy="99.5" r="2.2" fill="#ffffff"/>
+                <circle cx="130" cy="102" r="6.5" fill="#451a03"/>
+                <circle cx="128" cy="99.5" r="2.2" fill="#ffffff"/>
+                <!-- Rosy Cheeks -->
+                <ellipse cx="76" cy="116" rx="8" ry="5" fill="#fb7185" opacity="0.6"/>
+                <ellipse cx="144" cy="116" rx="8" ry="5" fill="#fb7185" opacity="0.6"/>
+                <!-- Waving Paws -->
+                <circle cx="58" cy="155" r="16" fill="#d97706"/>
+                <circle cx="162" cy="155" r="16" fill="#d97706"/>
+            </svg>
+        </div>
+
+        <!-- Colorful Playful Title Icons (Zero reading needed, fun colors) -->
+        <div class="flex items-center gap-2 mb-8">
+            <span class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-red-500 border-4 border-white shadow-md inline-block"></span>
+            <span class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-yellow-400 border-4 border-white shadow-md inline-block"></span>
+            <span class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-blue-500 border-4 border-white shadow-md inline-block"></span>
+            <span class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-green-500 border-4 border-white shadow-md inline-block"></span>
+            <span class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-purple-500 border-4 border-white shadow-md inline-block"></span>
+        </div>
+
+        <!-- Giant Inviting PLAY Button -->
+        <button id="start-play-btn" class="squishy-btn anim-pulse flex items-center justify-center gap-4 px-12 py-7 sm:px-16 sm:py-8 rounded-full bg-gradient-to-b from-green-400 to-green-500 border-8 border-white shadow-[0_12px_0_#15803d,0_20px_30px_rgba(0,0,0,0.2)] text-white text-4xl sm:text-5xl font-bold tracking-wide">
+            <span>Play!</span>
+            <svg class="w-12 h-12 sm:w-14 sm:h-14 fill-current drop-shadow" viewBox="0 0 24 24">
+                <path d="M8 5.14v14l11-7-11-7z"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- MAIN GAME INTERFACE -->
+    <div id="game-app" class="relative z-10 flex flex-col justify-between w-full h-full max-w-5xl mx-auto px-3 py-2 sm:px-6 sm:py-4">
+
+        <!-- TOP NAVIGATION BAR: Speaker Repeat | 3 Picture Mode Tabs | Sound Mute -->
+        <header class="flex items-center justify-between gap-2 w-full z-30 pt-1">
+            <!-- Repeat Voice / Speaker Button -->
+            <button id="repeat-voice-btn" aria-label="Repeat Voice" class="squishy-btn w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-amber-400 border-4 border-white shadow-[0_6px_0_#d97706] flex items-center justify-center text-3xl sm:text-4xl">
+                🔊
+            </button>
+
+            <!-- 3 Simple Picture-Tab Modes -->
+            <nav class="flex items-center gap-2 sm:gap-4 bg-white/40 backdrop-blur-sm p-1.5 sm:p-2 rounded-[2rem]">
+                <button data-mode="explore" class="mode-tab active squishy-btn w-20 h-16 sm:w-28 sm:h-20 rounded-3xl flex items-center justify-center text-4xl sm:text-5xl" aria-label="Explore Colors">
+                    🎨
+                </button>
+                <button data-mode="find" class="mode-tab squishy-btn w-20 h-16 sm:w-28 sm:h-20 rounded-3xl flex items-center justify-center text-4xl sm:text-5xl" aria-label="Find the Balloon">
+                    🎈
+                </button>
+                <button data-mode="bubbles" class="mode-tab squishy-btn w-20 h-16 sm:w-28 sm:h-20 rounded-3xl flex items-center justify-center text-4xl sm:text-5xl" aria-label="Bubble Pop">
+                    🫧
+                </button>
+            </nav>
+
+            <!-- Sound Mute / Unmute Toggle -->
+            <button id="mute-btn" aria-label="Toggle Sound" class="squishy-btn w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/90 border-4 border-white shadow-[0_6px_0_rgba(0,0,0,0.12)] flex items-center justify-center text-3xl sm:text-4xl">
+                🎵
+            </button>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- MODE 1: EXPLORE COLORS (🎨)                -->
+        <!-- ========================================== -->
+        <main id="mode-explore" class="flex-1 flex flex-col items-center justify-between py-2 sm:py-4 w-full overflow-hidden">
+            
+            <!-- Center Interactive Teddy Bear wearing Color-Changing T-Shirt + 3 Matching Items -->
+            <div class="flex-1 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-8 w-full my-auto">
+                
+                <!-- Friendly Teddy Bear with Color-Splash Shirt -->
+                <div id="teddy-character" class="squishy-btn relative w-44 h-44 sm:w-60 sm:h-60 flex items-center justify-center drop-shadow-xl">
+                    <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible">
+                        <!-- Ears -->
+                        <circle cx="72" cy="56" r="24" fill="#d97706"/>
+                        <circle cx="72" cy="56" r="13" fill="#fde68a"/>
+                        <circle cx="168" cy="56" r="24" fill="#d97706"/>
+                        <circle cx="168" cy="56" r="13" fill="#fde68a"/>
+                        <!-- Legs -->
+                        <ellipse cx="88" cy="208" rx="22" ry="18" fill="#d97706"/>
+                        <ellipse cx="88" cy="210" rx="12" ry="9" fill="#fde68a"/>
+                        <ellipse cx="152" cy="208" rx="22" ry="18" fill="#d97706"/>
+                        <ellipse cx="152" cy="210" rx="12" ry="9" fill="#fde68a"/>
+                        <!-- Arms -->
+                        <ellipse cx="52" cy="144" rx="22" ry="16" transform="rotate(-25 52 144)" fill="#f59e0b"/>
+                        <ellipse cx="188" cy="144" rx="22" ry="16" transform="rotate(25 188 144)" fill="#f59e0b"/>
+                        <!-- Color-Changing T-Shirt Body -->
+                        <path id="teddy-shirt" d="M68 122 Q120 112 172 122 L182 192 Q120 204 58 192 Z" fill="#ef4444" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" style="transition: fill 0.35s ease;"/>
+                        <!-- Sleeves -->
+                        <path id="teddy-sleeve-l" d="M72 124 L48 140 L60 158 L74 148 Z" fill="#ef4444" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" style="transition: fill 0.35s ease;"/>
+                        <path id="teddy-sleeve-r" d="M168 124 L192 140 L180 158 L166 148 Z" fill="#ef4444" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" style="transition: fill 0.35s ease;"/>
+                        <!-- Cute Star Emblem on Shirt -->
+                        <path d="M120 142 L125 153 L137 154 L128 162 L130 174 L120 168 L110 174 L112 162 L103 154 L115 153 Z" fill="#ffffff" opacity="0.9"/>
+                        <!-- Bear Head -->
+                        <circle cx="120" cy="84" r="48" fill="#f59e0b"/>
+                        <!-- Snout -->
+                        <ellipse cx="120" cy="95" rx="21" ry="16" fill="#fef3c7"/>
+                        <ellipse cx="120" cy="88" rx="8.5" ry="6" fill="#78350f"/>
+                        <!-- Smile -->
+                        <path id="teddy-mouth" d="M108 98 Q120 109 132 98" stroke="#78350f" stroke-width="4" fill="none" stroke-linecap="round"/>
+                        <!-- Eyes -->
+                        <circle cx="101" cy="75" r="6" fill="#451a03"/>
+                        <circle cx="99" cy="73" r="2" fill="#ffffff"/>
+                        <circle cx="139" cy="75" r="6" fill="#451a03"/>
+                        <circle cx="137" cy="73" r="2" fill="#ffffff"/>
+                        <!-- Cheeks -->
+                        <ellipse cx="86" cy="88" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.65"/>
+                        <ellipse cx="154" cy="88" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.65"/>
+                    </svg>
+                </div>
+
+                <!-- 3 Matching Objects Cards (Big 96px-125px Touch Targets) -->
+                <div id="matching-items-container" class="flex items-center justify-center gap-3 sm:gap-5">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- Bottom Palette: 7 Smiling Bouncy Color Blobs -->
+            <div id="color-palette" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pb-1 sm:pb-2 max-w-2xl">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- MODE 2: FIND IT! QUIZ MODE (🎈)            -->
+        <!-- ========================================== -->
+        <main id="mode-find" class="hidden flex-1 flex flex-col items-center justify-between py-2 sm:py-4 w-full">
+            
+            <!-- Top Sticker Star Reward Bar + Color Prompt Pill -->
+            <div class="flex flex-col items-center gap-2 mt-1">
+                <!-- 5-Star Sticker Bar -->
+                <div id="star-bar" class="flex items-center gap-2 sm:gap-3 bg-white/80 backdrop-blur-sm px-5 py-2 rounded-full border-4 border-white shadow-md">
+                    <span class="star-slot text-3xl sm:text-4xl opacity-30">⭐</span>
+                    <span class="star-slot text-3xl sm:text-4xl opacity-30">⭐</span>
+                    <span class="star-slot text-3xl sm:text-4xl opacity-30">⭐</span>
+                    <span class="star-slot text-3xl sm:text-4xl opacity-30">⭐</span>
+                    <span class="star-slot text-3xl sm:text-4xl opacity-30">⭐</span>
+                </div>
+
+                <!-- Visual Target Hint Pill (Tappable to hear prompt again) -->
+                <button id="prompt-color-pill" class="squishy-btn flex items-center gap-3 bg-white/90 px-6 py-2.5 rounded-full border-4 border-white shadow-md mt-1">
+                    <span class="text-2xl sm:text-3xl">👂</span>
+                    <span id="prompt-swatch" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-4 border-white shadow-inner inline-block"></span>
+                </button>
+            </div>
+
+            <!-- Floating Smiling Balloons Grid (4 Big Targets) -->
+            <div id="balloons-stage" class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-5 sm:gap-8 items-center justify-items-center w-full max-w-4xl px-4 my-auto">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- MODE 3: BUBBLE POP! (🫧)                   -->
+        <!-- ========================================== -->
+        <main id="mode-bubbles" class="hidden flex-1 relative w-full h-full overflow-hidden rounded-3xl">
+            <div id="bubble-stage" class="absolute inset-0 w-full h-full overflow-hidden">
+                <!-- Continuous colorful bubbles spawned here -->
+            </div>
+        </main>
+
+    </div>
+
+    <!-- MINI CELEBRATION PARTY OVERLAY (Triggered every 5 stars!) -->
+    <div id="party-modal" class="hidden fixed inset-0 z-40 bg-sky-900/30 backdrop-blur-sm flex items-center justify-center p-6">
+        <div class="bg-white rounded-[3rem] border-8 border-yellow-300 shadow-2xl p-8 sm:p-10 flex flex-col items-center text-center max-w-sm w-full anim-jump">
+            <div class="text-6xl sm:text-7xl mb-3">🥳🎉🌈</div>
+            <div class="flex gap-1 text-4xl sm:text-5xl mb-6">
+                <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span>
+            </div>
+            <button id="party-continue-btn" class="squishy-btn anim-pulse w-28 h-28 rounded-full bg-gradient-to-b from-green-400 to-green-500 border-6 border-white shadow-[0_8px_0_#15803d] flex items-center justify-center text-5xl text-white">
+                ▶
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. TODDLER COLOR & OBJECT DATA
+         * Rich primary & secondary colors with familiar 3-year-old object associations
+         * ============================================================================
+         */
+        const COLORS_DATA = [
+            {
+                id: 'red',
+                name: 'Red',
+                hex: '#ef4444',
+                darkHex: '#b91c1c',
+                lightHex: '#fee2e2',
+                noteFreq: 261.63, // C4
+                items: [
+                    { emoji: '🍎', label: 'an apple', word: 'Apple' },
+                    { emoji: '🚒', label: 'a firetruck', word: 'Firetruck' },
+                    { emoji: '🍓', label: 'a strawberry', word: 'Strawberry' }
+                ]
+            },
+            {
+                id: 'blue',
+                name: 'Blue',
+                hex: '#3b82f6',
+                darkHex: '#1d4ed8',
+                lightHex: '#dbeafe',
+                noteFreq: 293.66, // D4
+                items: [
+                    { emoji: '🐳', label: 'a whale', word: 'Whale' },
+                    { emoji: '🦋', label: 'a butterfly', word: 'Butterfly' },
+                    { emoji: '🫐', label: 'blueberries', word: 'Blueberries' }
+                ]
+            },
+            {
+                id: 'yellow',
+                name: 'Yellow',
+                hex: '#facc15',
+                darkHex: '#ca8a04',
+                lightHex: '#fef9c3',
+                noteFreq: 329.63, // E4
+                items: [
+                    { emoji: '🍌', label: 'a banana', word: 'Banana' },
+                    { emoji: '🐥', label: 'a little duck', word: 'Duck' },
+                    { emoji: '⭐', label: 'a bright star', word: 'Star' }
+                ]
+            },
+            {
+                id: 'green',
+                name: 'Green',
+                hex: '#22c55e',
+                darkHex: '#15803d',
+                lightHex: '#dcfce7',
+                noteFreq: 349.23, // F4
+                items: [
+                    { emoji: '🐸', label: 'a happy frog', word: 'Frog' },
+                    { emoji: '🐢', label: 'a turtle', word: 'Turtle' },
+                    { emoji: '🌳', label: 'a big tree', word: 'Tree' }
+                ]
+            },
+            {
+                id: 'orange',
+                name: 'Orange',
+                hex: '#f97316',
+                darkHex: '#c2410c',
+                lightHex: '#ffedd5',
+                noteFreq: 392.00, // G4
+                items: [
+                    { emoji: '🍊', label: 'a juicy orange', word: 'Orange' },
+                    { emoji: '🥕', label: 'a crunchy carrot', word: 'Carrot' },
+                    { emoji: '🦊', label: 'a cute fox', word: 'Fox' }
+                ]
+            },
+            {
+                id: 'purple',
+                name: 'Purple',
+                hex: '#a855f7',
+                darkHex: '#7e22ce',
+                lightHex: '#f3e8ff',
+                noteFreq: 440.00, // A4
+                items: [
+                    { emoji: '🍇', label: 'yummy grapes', word: 'Grapes' },
+                    { emoji: '🐙', label: 'an octopus', word: 'Octopus' },
+                    { emoji: '🦄', label: 'a magic unicorn', word: 'Unicorn' }
+                ]
+            },
+            {
+                id: 'pink',
+                name: 'Pink',
+                hex: '#ec4899',
+                darkHex: '#be185d',
+                lightHex: '#fce7f3',
+                noteFreq: 523.25, // C5
+                items: [
+                    { emoji: '🐷', label: 'a little piggy', word: 'Piggy' },
+                    { emoji: '🦩', label: 'a flamingo', word: 'Flamingo' },
+                    { emoji: '🧁', label: 'a sweet cupcake', word: 'Cupcake' }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. SYNTHESIZED SOUND EFFECTS & VOICEOVER ENGINE
+         * Pure Web Audio API + Web Speech API (zero external sound files to fail)
+         * ============================================================================
+         */
+        class SoundAndVoiceEngine {
+            constructor() {
+                this.audioCtx = null;
+                this.isMuted = false;
+                this.preferredVoice = null;
+                this.lastPromptText = "Let's play with colors!";
+                this.initVoices();
+            }
+
+            initVoices() {
+                if (!('speechSynthesis' in window)) return;
+                const pickFriendlyVoice = () => {
+                    const voices = window.speechSynthesis.getVoices();
+                    if (!voices.length) return;
+                    // Prefer warm English voices on iOS, Android, macOS, Windows
+                    const preferredNames = [
+                        'Samantha', 'Karen', 'Moira', 'Tessa', 'Google US English',
+                        'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Victoria'
+                    ];
+                    for (const name of preferredNames) {
+                        const match = voices.find(v => v.name.includes(name) && v.lang.startsWith('en'));
+                        if (match) {
+                            this.preferredVoice = match;
+                            return;
+                        }
+                    }
+                    this.preferredVoice = voices.find(v => v.lang.startsWith('en')) || voices[0];
+                };
+                pickFriendlyVoice();
+                window.speechSynthesis.onvoiceschanged = pickFriendlyVoice;
+            }
+
+            unlock() {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (!this.audioCtx) {
+                        this.audioCtx = new AudioContext();
+                    }
+                    if (this.audioCtx.state === 'suspended') {
+                        this.audioCtx.resume();
+                    }
+                    // Play silent warm-up buffer to unlock iOS/Safari audio
+                    const buffer = this.audioCtx.createBuffer(1, 1, 22050);
+                    const source = this.audioCtx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(this.audioCtx.destination);
+                    source.start(0);
+                } catch (e) {
+                    console.warn('Web Audio unlock warning:', e);
+                }
+            }
+
+            speak(text, saveAsPrompt = false) {
+                if (saveAsPrompt) {
+                    this.lastPromptText = text;
+                }
+                if (this.isMuted || !('speechSynthesis' in window)) return;
+
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    if (this.preferredVoice) {
+                        utter.voice = this.preferredVoice;
+                    }
+                    utter.lang = 'en-US';
+                    utter.rate = 0.92;  // Clear, unhurried pace for 3-year-olds
+                    utter.pitch = 1.18; // Warm, cheerful tone
+                    utter.volume = 1.0;
+                    window.speechSynthesis.speak(utter);
+                } catch (e) {
+                    console.warn('Speech synthesis error:', e);
+                }
+            }
+
+            repeatLastPrompt() {
+                this.playXylophoneNote(523.25);
+                this.speak(this.lastPromptText, false);
+            }
+
+            // Crisp wooden/marimba xylophone chime
+            playXylophoneNote(freq = 440, delay = 0) {
+                if (this.isMuted || !this.audioCtx) return;
+                const now = this.audioCtx.currentTime + delay;
+
+                const osc = this.audioCtx.createOscillator();
+                const overtone = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+                const overtoneGain = this.audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                overtone.type = 'triangle';
+                overtone.frequency.setValueAtTime(freq * 3, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.32, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+                overtoneGain.gain.setValueAtTime(0.08, now);
+                overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+                osc.connect(gain);
+                overtone.connect(overtoneGain);
+                overtoneGain.connect(gain);
+                gain.connect(this.audioCtx.destination);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + 0.5);
+                overtone.stop(now + 0.15);
+            }
+
+            // Tactile bubble / balloon pop sound
+            playBubblePop(baseFreq = 360) {
+                if (this.isMuted || !this.audioCtx) return;
+                const now = this.audioCtx.currentTime;
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq * 0.75, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.3, now + 0.085);
+
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            }
+
+            // Playful gentle boing for wrong quiz taps or bouncy objects
+            playGentleBoing() {
+                if (this.isMuted || !this.audioCtx) return;
+                const now = this.audioCtx.currentTime;
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(310, now + 0.12);
+                osc.frequency.linearRampToValueAtTime(240, now + 0.24);
+                osc.frequency.linearRampToValueAtTime(290, now + 0.34);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+                osc.connect(gain);
+                gain.connect(this.audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.38);
+            }
+
+            // Happy ascending xylophone victory chime
+            playVictoryChime() {
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+                notes.forEach((n, idx) => this.playXylophoneNote(n, idx * 0.09));
+            }
+
+            // Big 5-star party celebration fanfare
+            playPartyFanfare() {
+                const melody = [
+                    { f: 523.25, t: 0 },
+                    { f: 659.25, t: 0.11 },
+                    { f: 783.99, t: 0.22 },
+                    { f: 1046.50, t: 0.34 },
+                    { f: 783.99, t: 0.48 },
+                    { f: 1046.50, t: 0.62 }
+                ];
+                melody.forEach(m => this.playXylophoneNote(m.f, m.t));
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. CONFETTI, STARS & COLOR SPLASH PARTICLE ENGINE
+         * Smooth 60fps Canvas celebration particles
+         * ============================================================================
+         */
+        class ParticleSystem {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.particles = [];
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.animate();
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            burst(x, y, colorHex, count = 24, mixRainbow = false) {
+                const rainbow = ['#ef4444', '#3b82f6', '#facc15', '#22c55e', '#f97316', '#a855f7', '#ec4899'];
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                    const speed = 3 + Math.random() * 8;
+                    this.particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 2.5,
+                        size: 7 + Math.random() * 9,
+                        color: mixRainbow ? rainbow[Math.floor(Math.random() * rainbow.length)] : colorHex,
+                        isStar: Math.random() > 0.45,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.2,
+                        alpha: 1,
+                        gravity: 0.18
+                    });
+                }
+            }
+
+            drawStar(ctx, x, y, r, rotation) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * r,
+                               -Math.sin((18 + i * 72) * Math.PI / 180) * r);
+                    ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * (r * 0.45),
+                               -Math.sin((54 + i * 72) * Math.PI / 180) * (r * 0.45));
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            animate() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.rotation += p.rotSpeed;
+                    p.alpha -= 0.018;
+
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    this.ctx.save();
+                    this.ctx.globalAlpha = Math.max(0, p.alpha);
+                    this.ctx.fillStyle = p.color;
+                    if (p.isStar) {
+                        this.drawStar(this.ctx, p.x, p.y, p.size, p.rotation);
+                    } else {
+                        this.ctx.beginPath();
+                        this.ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                    this.ctx.restore();
+                }
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. MAIN GAME CONTROLLER
+         * Coordinates Explore Mode, Find It! Quiz Mode, and Bubble Pop! Mode
+         * ============================================================================
+         */
+        class ToddlerColorGame {
+            constructor() {
+                this.audio = new SoundAndVoiceEngine();
+                this.fx = new ParticleSystem(document.getElementById('fx-canvas'));
+
+                this.currentMode = 'explore';
+                this.selectedColor = COLORS_DATA[0]; // Starts on Red
+
+                // Quiz Mode State
+                this.targetQuizColor = null;
+                this.quizLocked = false;
+                this.starsEarned = 0;
+
+                // Bubble Mode State
+                this.bubbles = [];
+                this.bubbleSpawnTimer = null;
+                this.bubbleLoopActive = false;
+
+                this.bindGlobalEvents();
+                this.renderExplorePalette();
+                this.selectExploreColor(COLORS_DATA[0], false);
+            }
+
+            bindGlobalEvents() {
+                // Big Play Splash Button
+                document.getElementById('start-play-btn').addEventListener('click', (e) => {
+                    this.audio.unlock();
+                    this.audio.playVictoryChime();
+
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#22c55e', 35, true);
+
+                    const splash = document.getElementById('splash-screen');
+                    splash.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+                    splash.style.opacity = '0';
+                    splash.style.transform = 'scale(1.08)';
+                    setTimeout(() => {
+                        splash.classList.add('hidden');
+                        this.audio.speak("Hi friend! Tap a color to play!", true);
+                    }, 340);
+                });
+
+                // Repeat Speaker Button
+                document.getElementById('repeat-voice-btn').addEventListener('click', (e) => {
+                    this.triggerSquishPop(e.currentTarget);
+                    this.audio.repeatLastPrompt();
+                });
+
+                // Sound Mute / Unmute Toggle
+                const muteBtn = document.getElementById('mute-btn');
+                muteBtn.addEventListener('click', () => {
+                    this.audio.isMuted = !this.audio.isMuted;
+                    muteBtn.textContent = this.audio.isMuted ? '🔇' : '🎵';
+                    if (this.audio.isMuted && 'speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                    } else {
+                        this.audio.playXylophoneNote(523.25);
+                    }
+                });
+
+                // Picture Mode Tabs
+                document.querySelectorAll('.mode-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const mode = tab.getAttribute('data-mode');
+                        this.switchMode(mode);
+                    });
+                });
+
+                // Teddy Bear Tap Interaction in Explore Mode
+                document.getElementById('teddy-character').addEventListener('click', (e) => {
+                    const el = e.currentTarget;
+                    this.restartAnim(el, 'anim-jump');
+                    const rect = el.getBoundingClientRect();
+                    this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, this.selectedColor.hex, 20);
+                    this.audio.playXylophoneNote(this.selectedColor.noteFreq * 1.5);
+                    const sampleItem = this.selectedColor.items[0];
+                    this.audio.speak(`${this.selectedColor.name}! My shirt is ${this.selectedColor.name}, like ${sampleItem.label}!`, true);
+                });
+
+                // Quiz Color Pill Repeat
+                document.getElementById('prompt-color-pill').addEventListener('click', () => {
+                    this.audio.repeatLastPrompt();
+                });
+
+                // Party Celebration Modal Continue
+                document.getElementById('party-continue-btn').addEventListener('click', () => {
+                    document.getElementById('party-modal').classList.add('hidden');
+                    this.starsEarned = 0;
+                    this.updateStarBar();
+                    this.startNewQuizRound();
+                });
+            }
+
+            restartAnim(el, className) {
+                el.classList.remove(className);
+                void el.offsetWidth; // Reflow
+                el.classList.add(className);
+            }
+
+            triggerSquishPop(el) {
+                const rect = el.getBoundingClientRect();
+                this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#facc15', 10);
+            }
+
+            /**
+             * Switch cleanly between Explore (🎨), Find It! (🎈), and Bubble Pop! (🫧)
+             */
+            switchMode(mode) {
+                if (this.currentMode === mode) return;
+                this.currentMode = mode;
+                this.audio.playBubblePop(440);
+
+                // Update Tab Highlights
+                document.querySelectorAll('.mode-tab').forEach(t => {
+                    t.classList.toggle('active', t.getAttribute('data-mode') === mode);
+                });
+
+                // Toggle Containers
+                document.getElementById('mode-explore').classList.toggle('hidden', mode !== 'explore');
+                document.getElementById('mode-find').classList.toggle('hidden', mode !== 'find');
+                document.getElementById('mode-bubbles').classList.toggle('hidden', mode !== 'bubbles');
+
+                // Cleanup Bubble Mode if leaving
+                if (mode !== 'bubbles') {
+                    this.stopBubbleMode();
+                }
+
+                // Mode-specific entry actions
+                if (mode === 'explore') {
+                    this.selectExploreColor(this.selectedColor, true);
+                } else if (mode === 'find') {
+                    this.startNewQuizRound();
+                } else if (mode === 'bubbles') {
+                    this.startBubbleMode();
+                }
+            }
+
+            /**
+             * ========================================================================
+             * MODE 1: EXPLORE COLORS (🎨)
+             * ========================================================================
+             */
+            renderExplorePalette() {
+                const palette = document.getElementById('color-palette');
+                palette.innerHTML = '';
+
+                COLORS_DATA.forEach(color => {
+                    const btn = document.createElement('button');
+                    btn.className = 'color-blob squishy-btn w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center relative';
+                    btn.style.backgroundColor = color.hex;
+                    btn.setAttribute('data-color-id', color.id);
+                    btn.setAttribute('aria-label', color.name);
+
+                    // Cute smiling face on every paint blob
+                    btn.innerHTML = `
+                        <svg viewBox="0 0 60 60" class="w-11 h-11 pointer-events-none">
+                            <circle cx="21" cy="25" r="4" fill="#1f2937"/>
+                            <circle cx="19.5" cy="23.5" r="1.5" fill="#ffffff"/>
+                            <circle cx="39" cy="25" r="4" fill="#1f2937"/>
+                            <circle cx="37.5" cy="23.5" r="1.5" fill="#ffffff"/>
+                            <path d="M22 35 Q30 43 38 35" stroke="#1f2937" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                        </svg>
+                    `;
+
+                    btn.addEventListener('click', (e) => {
+                        const rect = btn.getBoundingClientRect();
+                        this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, color.hex, 22);
+                        this.selectExploreColor(color, true);
+                    });
+
+                    palette.appendChild(btn);
+                });
+            }
+
+            selectExploreColor(color, speakOutLoud = true) {
+                this.selectedColor = color;
+
+                // Highlight selected blob
+                document.querySelectorAll('#color-palette .color-blob').forEach(b => {
+                    b.classList.toggle('selected', b.getAttribute('data-color-id') === color.id);
+                });
+
+                // Splash color onto Teddy Bear's T-Shirt
+                document.getElementById('teddy-shirt').setAttribute('fill', color.hex);
+                document.getElementById('teddy-sleeve-l').setAttribute('fill', color.hex);
+                document.getElementById('teddy-sleeve-r').setAttribute('fill', color.hex);
+
+                const teddy = document.getElementById('teddy-character');
+                this.restartAnim(teddy, 'anim-jump');
+
+                if (speakOutLoud) {
+                    this.audio.playXylophoneNote(color.noteFreq);
+                    const firstObj = color.items[0];
+                    this.audio.speak(`${color.name}! ${color.name} like ${firstObj.label}!`, true);
+
+                    const teddyRect = teddy.getBoundingClientRect();
+                    if (teddyRect.width > 0) {
+                        this.fx.burst(teddyRect.left + teddyRect.width / 2, teddyRect.top + teddyRect.height * 0.65, color.hex, 18);
+                    }
+                }
+
+                // Render 3 Cute Matching Object Cards
+                const container = document.getElementById('matching-items-container');
+                container.innerHTML = '';
+
+                color.items.forEach((item, index) => {
+                    const card = document.createElement('button');
+                    card.className = 'squishy-btn w-24 h-24 sm:w-32 sm:h-32 rounded-[2rem] bg-white/95 border-4 flex flex-col items-center justify-center shadow-lg';
+                    card.style.borderColor = color.hex;
+                    card.style.boxShadow = `0 8px 0 ${color.darkHex}33, 0 12px 20px rgba(0,0,0,0.08)`;
+                    card.innerHTML = `<span class="text-5xl sm:text-6xl drop-shadow-sm">${item.emoji}</span>`;
+
+                    // Staggered pop-in
+                    card.style.animation = `starEarned 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) ${index * 0.07}s backwards`;
+
+                    card.addEventListener('click', () => {
+                        this.restartAnim(card, 'anim-jump');
+                        const rect = card.getBoundingClientRect();
+                        this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, color.hex, 16);
+                        this.audio.playBubblePop(color.noteFreq * (1 + index * 0.15));
+                        this.audio.speak(`${color.name} ${item.word}!`);
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+
+            /**
+             * ========================================================================
+             * MODE 2: FIND IT! BALLOON QUIZ (🎈)
+             * Zero-frustration design with friendly hints and 5-star party rewards
+             * ========================================================================
+             */
+            startNewQuizRound() {
+                this.quizLocked = false;
+                const stage = document.getElementById('balloons-stage');
+                stage.innerHTML = '';
+
+                // Shuffle colors and pick 4 distinct options
+                const shuffled = [...COLORS_DATA].sort(() => Math.random() - 0.5);
+                const choices = shuffled.slice(0, 4);
+                this.targetQuizColor = choices[Math.floor(Math.random() * choices.length)];
+
+                // Update visual hint swatch
+                const swatch = document.getElementById('prompt-swatch');
+                swatch.style.backgroundColor = this.targetQuizColor.hex;
+
+                // Speak encouraging prompt
+                const promptSentence = `Where is the ${this.targetQuizColor.name} balloon?`;
+                this.audio.speak(promptSentence, true);
+
+                // Create 4 Big Floating Smiling Balloons
+                choices.forEach((color, idx) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'flex flex-col items-center justify-center anim-balloon';
+                    wrapper.style.animationDelay = `${idx * -0.7}s`;
+
+                    const balloonBtn = document.createElement('button');
+                    balloonBtn.className = 'balloon-card squishy-btn w-28 h-32 sm:w-36 sm:h-44 flex flex-col items-center justify-center relative';
+                    balloonBtn.style.backgroundColor = color.hex;
+                    balloonBtn.setAttribute('data-color-id', color.id);
+                    balloonBtn.setAttribute('aria-label', `${color.name} balloon`);
+
+                    // Expressive smiling face on balloon
+                    balloonBtn.innerHTML = `
+                        <svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 pointer-events-none">
+                            <circle cx="27" cy="34" r="5" fill="#1f2937"/>
+                            <circle cx="25" cy="32" r="2" fill="#ffffff"/>
+                            <circle cx="53" cy="34" r="5" fill="#1f2937"/>
+                            <circle cx="51" cy="32" r="2" fill="#ffffff"/>
+                            <path d="M28 47 Q40 58 52 47" stroke="#1f2937" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                        </svg>
+                    `;
+
+                    // Balloon Knot + Wavy String
+                    const knot = document.createElement('div');
+                    knot.className = 'balloon-knot';
+                    knot.style.backgroundColor = color.hex;
+
+                    const stringSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    stringSvg.setAttribute('viewBox', '0 0 20 36');
+                    stringSvg.setAttribute('class', 'w-5 h-8 opacity-65 pointer-events-none');
+                    stringSvg.innerHTML = `<path d="M10 0 Q16 9 10 18 Q4 27 10 36" stroke="#475569" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+
+                    balloonBtn.addEventListener('click', () => this.handleBalloonTap(balloonBtn, wrapper, color));
+
+                    wrapper.appendChild(balloonBtn);
+                    wrapper.appendChild(knot);
+                    wrapper.appendChild(stringSvg);
+                    stage.appendChild(wrapper);
+                });
+            }
+
+            handleBalloonTap(balloonBtn, wrapper, tappedColor) {
+                if (this.quizLocked) return;
+
+                if (tappedColor.id === this.targetQuizColor.id) {
+                    // CORRECT TAP! Celebration!
+                    this.quizLocked = true;
+                    const rect = balloonBtn.getBoundingClientRect();
+                    this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, tappedColor.hex, 36, true);
+
+                    wrapper.classList.add('anim-pop');
+                    this.audio.playBubblePop(520);
+                    this.audio.playVictoryChime();
+
+                    const praises = [
+                        `Yay! You found ${tappedColor.name}!`,
+                        `Hooray! That's ${tappedColor.name}!`,
+                        `Awesome job! ${tappedColor.name}!`
+                    ];
+                    const chosenPraise = praises[Math.floor(Math.random() * praises.length)];
+                    this.audio.speak(chosenPraise, false);
+
+                    this.starsEarned = Math.min(5, this.starsEarned + 1);
+                    this.updateStarBar();
+
+                    if (this.starsEarned >= 5) {
+                        setTimeout(() => this.triggerPartyCelebration(), 1200);
+                    } else {
+                        setTimeout(() => {
+                            if (this.currentMode === 'find') {
+                                this.startNewQuizRound();
+                            }
+                        }, 1900);
+                    }
+                } else {
+                    // GENTLE ZERO-FRUSTRATION GUIDANCE (No red X, no buzzers!)
+                    this.audio.playGentleBoing();
+                    this.restartAnim(balloonBtn, 'anim-wobble');
+                    this.audio.speak(`That's ${tappedColor.name}! Let's find ${this.targetQuizColor.name}!`, false);
+
+                    // Give a friendly wiggle hint to the target balloon
+                    const correctBtn = document.querySelector(`#balloons-stage button[data-color-id="${this.targetQuizColor.id}"]`);
+                    if (correctBtn) {
+                        this.restartAnim(correctBtn, 'anim-hint');
+                    }
+                }
+            }
+
+            updateStarBar() {
+                const slots = document.querySelectorAll('#star-bar .star-slot');
+                slots.forEach((slot, idx) => {
+                    if (idx < this.starsEarned) {
+                        if (slot.classList.contains('opacity-30')) {
+                            slot.classList.remove('opacity-30');
+                            this.restartAnim(slot, 'anim-star');
+                        }
+                    } else {
+                        slot.classList.add('opacity-30');
+                        slot.classList.remove('anim-star');
+                    }
+                });
+            }
+
+            triggerPartyCelebration() {
+                if (this.currentMode !== 'find') return;
+                this.audio.playPartyFanfare();
+                this.audio.speak("Woohoo! Five stars! Super color party!", true);
+
+                // Multi-burst rainbow confetti across screen
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                this.fx.burst(w * 0.25, h * 0.4, '#facc15', 35, true);
+                this.fx.burst(w * 0.75, h * 0.4, '#ec4899', 35, true);
+                this.fx.burst(w * 0.5, h * 0.3, '#3b82f6', 40, true);
+
+                document.getElementById('party-modal').classList.remove('hidden');
+            }
+
+            /**
+             * ========================================================================
+             * MODE 3: BUBBLE POP! (🫧)
+             * Continuous colorful bubbles floating up; popping plays chimes & names colors
+             * ========================================================================
+             */
+            startBubbleMode() {
+                this.stopBubbleMode();
+                this.bubbleLoopActive = true;
+                this.audio.speak("Pop the colorful bubbles!", true);
+
+                // Spawn initial wave of bubbles right away
+                for (let i = 0; i < 6; i++) {
+                    this.spawnBubble(true);
+                }
+
+                // Keep spawning bubbles steadily
+                this.bubbleSpawnTimer = setInterval(() => {
+                    if (this.bubbles.length < 11) {
+                        this.spawnBubble(false);
+                    }
+                }, 850);
+
+                this.updateBubblesFrame();
+            }
+
+            stopBubbleMode() {
+                this.bubbleLoopActive = false;
+                if (this.bubbleSpawnTimer) {
+                    clearInterval(this.bubbleSpawnTimer);
+                    this.bubbleSpawnTimer = null;
+                }
+                this.bubbles = [];
+                const stage = document.getElementById('bubble-stage');
+                if (stage) stage.innerHTML = '';
+            }
+
+            spawnBubble(randomHeight = false) {
+                const stage = document.getElementById('bubble-stage');
+                if (!stage) return;
+
+                const stageRect = stage.getBoundingClientRect();
+                const stageW = stageRect.width || window.innerWidth;
+                const stageH = stageRect.height || window.innerHeight * 0.75;
+
+                const color = COLORS_DATA[Math.floor(Math.random() * COLORS_DATA.length)];
+                const size = 92 + Math.floor(Math.random() * 36); // Large 92-128px toddler-friendly targets
+
+                const el = document.createElement('button');
+                el.className = 'floating-bubble';
+                el.style.width = `${size}px`;
+                el.style.height = `${size}px`;
+                // Translucent glossy colorful fill
+                el.style.background = `radial-gradient(circle at 35% 35%, ${color.lightHex}cc, ${color.hex}dd 68%, ${color.darkHex}ee 100%)`;
+                el.setAttribute('aria-label', `${color.name} bubble`);
+
+                // Optional cute matching mini-emoji inside some bubbles for visual delight
+                const randomItem = color.items[Math.floor(Math.random() * color.items.length)];
+                el.innerHTML = `<span class="text-3xl sm:text-4xl opacity-90 pointer-events-none">${randomItem.emoji}</span>`;
+
+                const x = Math.max(12, Math.random() * (stageW - size - 24));
+                const y = randomHeight ? (stageH * 0.25 + Math.random() * stageH * 0.65) : (stageH + size);
+
+                const bubbleObj = {
+                    el,
+                    color,
+                    x,
+                    y,
+                    size,
+                    speedY: 1.0 + Math.random() * 1.15,
+                    wobblePhase: Math.random() * Math.PI * 2,
+                    wobbleSpeed: 0.02 + Math.random() * 0.02,
+                    popped: false
+                };
+
+                const popHandler = (e) => {
+                    e.preventDefault();
+                    if (bubbleObj.popped) return;
+                    bubbleObj.popped = true;
+
+                    const rect = el.getBoundingClientRect();
+                    this.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, color.hex, 20);
+
+                    this.audio.playBubblePop(color.noteFreq * 1.25);
+                    this.audio.playXylophoneNote(color.noteFreq * 2, 0.04);
+                    this.audio.speak(`${color.name}!`, false);
+
+                    el.classList.add('anim-pop');
+                    setTimeout(() => {
+                        if (el.parentNode) el.parentNode.removeChild(el);
+                    }, 260);
+                };
+
+                el.addEventListener('pointerdown', popHandler);
+                stage.appendChild(el);
+                this.bubbles.push(bubbleObj);
+            }
+
+            updateBubblesFrame() {
+                if (!this.bubbleLoopActive) return;
+
+                for (let i = this.bubbles.length - 1; i >= 0; i--) {
+                    const b = this.bubbles[i];
+                    if (b.popped) {
+                        this.bubbles.splice(i, 1);
+                        continue;
+                    }
+
+                    b.y -= b.speedY;
+                    b.wobblePhase += b.wobbleSpeed;
+                    const offsetX = Math.sin(b.wobblePhase) * 14;
+
+                    b.el.style.transform = `translate3d(${b.x + offsetX}px, ${b.y}px, 0)`;
+
+                    // Remove once floated cleanly off top
+                    if (b.y < -b.size - 20) {
+                        if (b.el.parentNode) b.el.parentNode.removeChild(b.el);
+                        this.bubbles.splice(i, 1);
+                    }
+                }
+
+                requestAnimationFrame(() => this.updateBubblesFrame());
+            }
+        }
+
+        // Start game once DOM is ready
+        window.onload = function () {
+            new ToddlerColorGame();
+        };
+    </script>
+</body>
+</html>
